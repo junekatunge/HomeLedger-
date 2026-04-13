@@ -1,0 +1,93 @@
+{% extends "finance/base.html" %}
+{% block title %}Budget{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h2>Budget Management</h2>
+  <p>Set monthly budgets per category and track progress</p>
+</div>
+
+<div class="stats-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:20px;">
+  <div class="stat-card c-accent">
+    <div class="stat-label">Total Budget</div>
+    <div class="stat-value">{{ total_budget }}</div>
+  </div>
+  <div class="stat-card c-warn">
+    <div class="stat-label">Total Spent</div>
+    <div class="stat-value">{{ total_spent }}</div>
+  </div>
+  <div class="stat-card c-sav">
+    <div class="stat-label">Remaining</div>
+    <div class="stat-value">{{ total_remain }}</div>
+  </div>
+</div>
+
+<div class="two-col" style="align-items:start;">
+
+  <!-- ADD FORM -->
+  <div class="card">
+    <div class="section-title">Create Budget</div>
+    <form method="post" action="{% url 'budget' %}">
+      {% csrf_token %}
+      <div class="form-group">
+        <label>Category</label>
+        {{ form.category }}
+        {% if form.category.errors %}<p style="color:var(--danger);font-size:12px;margin-top:4px;">{{ form.category.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="form-group">
+        <label>Budget Amount (KES)</label>
+        {{ form.amount }}
+        {% if form.amount.errors %}<p style="color:var(--danger);font-size:12px;margin-top:4px;">{{ form.amount.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="form-group">
+        <label>Month (1-12)</label>
+        {{ form.month }}
+        {% if form.month.errors %}<p style="color:var(--danger);font-size:12px;margin-top:4px;">{{ form.month.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="form-group">
+        <label>Year</label>
+        {{ form.year }}
+        {% if form.year.errors %}<p style="color:var(--danger);font-size:12px;margin-top:4px;">{{ form.year.errors.0 }}</p>{% endif %}
+      </div>
+      <button type="submit" class="btn btn-primary btn-w100">+ Create Budget</button>
+    </form>
+  </div>
+
+  <!-- BUDGET LIST -->
+  <div class="card">
+    <div class="section-title">{{ current_month }} Budgets</div>
+    {% if budgets %}
+      {% for b in budgets %}
+      <div style="margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid var(--border);">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+          <span style="font-size:14px;font-weight:500;">{{ b.get_category_display }}</span>
+          <form method="post" action="{% url 'delete_budget' b.pk %}" style="margin:0;">
+            {% csrf_token %}
+            <button type="submit" class="del-btn" onclick="return confirm('Delete this budget?')">✕</button>
+          </form>
+        </div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">
+          KES {{ b.spent|floatformat:2 }} / KES {{ b.amount|floatformat:2 }}
+          {% if b.is_exceeded %}
+            <span style="color:var(--danger);margin-left:8px;">⚠ Over budget!</span>
+          {% endif %}
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" style="width:{{ b.percentage }}%;background:{% if b.is_exceeded %}var(--danger){% elif b.percentage > 80 %}var(--accent2){% else %}var(--success){% endif %};"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;margin-top:4px;">
+          <span style="color:var(--muted);">{{ b.percentage }}% used</span>
+          <span style="color:{% if b.remaining < 0 %}var(--danger){% else %}var(--success){% endif %};">
+            {% if b.remaining >= 0 %}KES {{ b.remaining|floatformat:2 }} left{% else %}KES {{ b.remaining|floatformat:2 }} over{% endif %}
+          </span>
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="empty"><div class="empty-icon">📊</div><p>No budgets set for this month</p></div>
+    {% endif %}
+  </div>
+
+</div>
+
+{% endblock %}

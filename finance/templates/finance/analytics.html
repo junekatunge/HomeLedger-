@@ -1,0 +1,371 @@
+{% extends "finance/base.html" %}
+{% block title %}Spending Analytics{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h2>Spending Analytics</h2>
+  <p>Deep insights into your spending patterns and habits</p>
+</div>
+
+<!-- TIME RANGE SELECTOR -->
+<div class="month-bar" style="margin-bottom:24px;">
+  <a href="{% url 'analytics' %}?range=1m" class="month-pill {% if range_type == '1m' %}active{% endif %}">Last 30 Days</a>
+  <a href="{% url 'analytics' %}?range=3m" class="month-pill {% if range_type == '3m' or not range_type %}active{% endif %}">Last 3 Months</a>
+  <a href="{% url 'analytics' %}?range=6m" class="month-pill {% if range_type == '6m' %}active{% endif %}">Last 6 Months</a>
+  <a href="{% url 'analytics' %}?range=1y" class="month-pill {% if range_type == '1y' %}active{% endif %}">Last Year</a>
+</div>
+
+<!-- OVERVIEW STATS -->
+<div class="stats-grid" style="grid-template-columns:repeat(5,1fr);margin-bottom:24px;">
+  <div class="stat-card" style="border-color:rgba(52,211,153,.3);background:rgba(52,211,153,.05);">
+    <div class="stat-label">Total Income</div>
+    <div class="stat-value" style="color:var(--success);">{{ total_income }}</div>
+    <div class="stat-sub">{{ income_count }} source{{ income_count|pluralize }}</div>
+  </div>
+  <div class="stat-card c-warn">
+    <div class="stat-label">Total Spent</div>
+    <div class="stat-value">{{ total_spent }}</div>
+    <div class="stat-sub">{{ total_count }} expense{{ total_count|pluralize }}</div>
+  </div>
+  <div class="stat-card {% if net_positive %}c-sav{% else %}stat-card{% endif %}" style="{% if not net_positive %}border-color:rgba(248,113,113,.3);background:rgba(248,113,113,.05);{% endif %}">
+    <div class="stat-label">Unspent (Net)</div>
+    <div class="stat-value" style="color:{% if net_positive %}var(--success){% else %}var(--danger){% endif %};">{{ net_amount }}</div>
+    <div class="stat-sub">{{ savings_rate }}% savings rate</div>
+  </div>
+  <div class="stat-card c-accent">
+    <div class="stat-label">Daily Avg Income</div>
+    <div class="stat-value">{{ daily_avg_income }}</div>
+    <div class="stat-sub">Per day</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Daily Avg Expense</div>
+    <div class="stat-value">{{ daily_avg_expense }}</div>
+    <div class="stat-sub">Per day</div>
+  </div>
+</div>
+
+<!-- TRANSFER TO SAVINGS -->
+{% if net_positive and net_amount_raw > 0 and savings_goals %}
+<div class="card" style="margin-bottom:24px;background:rgba(45,212,191,0.05);border-color:rgba(45,212,191,0.3);">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
+    <div style="font-size:28px;">💰</div>
+    <div>
+      <div style="font-size:15px;font-weight:600;color:var(--accent);">Transfer Unspent to Savings</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:2px;">You have {{ net_amount }} unspent. Move it to your savings goals!</div>
+    </div>
+  </div>
+  <form method="post" action="{% url 'transfer_to_savings' %}" style="display:flex;gap:12px;align-items:end;">
+    {% csrf_token %}
+    <div class="form-group" style="flex:1;margin-bottom:0;">
+      <label>Select Savings Goal</label>
+      <select name="goal_id" class="form-control" required>
+        <option value="">Choose a goal...</option>
+        {% for goal in savings_goals %}
+        <option value="{{ goal.pk }}">{{ goal.name }} ({{ goal.percentage }}% complete)</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group" style="width:180px;margin-bottom:0;">
+      <label>Amount (KES)</label>
+      <input type="number" name="amount" class="form-control" value="{{ net_amount_raw }}" step="0.01" min="0.01" required>
+    </div>
+    <button type="submit" class="btn btn-primary" style="white-space:nowrap;">💾 Transfer to Savings</button>
+  </form>
+</div>
+{% elif net_positive and net_amount_raw > 0 and not savings_goals %}
+<div class="card" style="margin-bottom:24px;background:rgba(245,158,11,0.05);border-color:rgba(245,158,11,0.3);">
+  <div style="display:flex;align-items:center;gap:12px;">
+    <div style="font-size:28px;">⚠️</div>
+    <div>
+      <div style="font-size:14px;font-weight:600;color:var(--accent2);">Create a Savings Goal First</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:4px;">You have {{ net_amount }} unspent! <a href="{% url 'savings' %}" style="color:var(--accent);text-decoration:underline;">Create a savings goal</a> to transfer it.</div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- INSIGHTS -->
+<div class="card" style="margin-bottom:24px;">
+  <div class="section-title">💡 Spending Insights</div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;">
+    {% for insight in insights %}
+    <div style="background:{% if insight.warning %}rgba(245,158,11,0.08){% elif insight.success %}rgba(52,211,153,0.08){% else %}var(--surface2){% endif %};border:1px solid {% if insight.warning %}rgba(245,158,11,0.2){% elif insight.success %}rgba(52,211,153,0.2){% else %}var(--border){% endif %};border-radius:10px;padding:16px;">
+      <div style="font-size:24px;margin-bottom:8px;">{{ insight.icon }}</div>
+      <div style="font-size:13px;font-weight:600;margin-bottom:4px;color:var(--text);">{{ insight.title }}</div>
+      <div style="font-size:12px;color:var(--muted);line-height:1.6;">{{ insight.text }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- INCOME VS EXPENSES COMPARISON CHART -->
+<div class="card" style="margin-bottom:24px;">
+  <div class="section-title">Income vs Expenses (Last 6 Months)</div>
+  <canvas id="incomeExpenseChart" style="max-height:300px;"></canvas>
+</div>
+
+<!-- TOP CATEGORIES -->
+<div class="two-col" style="margin-bottom:24px;">
+  <div class="card">
+    <div class="section-title">Top Expense Categories</div>
+    {% if top_categories %}
+      {% for cat in top_categories %}
+      <div style="margin-bottom:16px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+          <span style="font-size:13px;font-weight:500;">{{ cat.label }}</span>
+          <span style="font-size:12px;color:var(--muted);">{{ cat.count }} transactions</span>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font-size:12px;">
+          <span style="color:var(--accent2);font-weight:600;">KES {{ cat.total|floatformat:2 }}</span>
+          <span style="color:var(--muted);">Avg: KES {{ cat.avg|floatformat:2 }}</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" style="width:{{ cat.pct }}%;background:{{ cat.color }};"></div>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:4px;">{{ cat.pct }}% of total spending</div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="empty"><div class="empty-icon">📊</div><p>No expenses in this period</p></div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="section-title">Top Income Sources</div>
+    {% if top_income_categories %}
+      {% for cat in top_income_categories %}
+      <div style="margin-bottom:16px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+          <span style="font-size:13px;font-weight:500;">{{ cat.label }}</span>
+          <span style="font-size:12px;color:var(--muted);">{{ cat.count }} source{{ cat.count|pluralize }}</span>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font-size:12px;">
+          <span style="color:var(--success);font-weight:600;">KES {{ cat.total|floatformat:2 }}</span>
+          <span style="color:var(--muted);">Avg: KES {{ cat.avg|floatformat:2 }}</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" style="width:{{ cat.pct }}%;background:{{ cat.color }};"></div>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:4px;">{{ cat.pct }}% of total income</div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="empty"><div class="empty-icon">💰</div><p>No income in this period</p></div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- DAY OF WEEK -->
+<div class="card" style="margin-bottom:24px;">
+  <div class="section-title">Spending by Day of Week</div>
+  <canvas id="dayChart" style="max-height:280px;"></canvas>
+</div>
+
+<!-- MONTH OVER MONTH COMPARISON -->
+<div class="card" style="margin-bottom:24px;">
+  <div class="section-title">Monthly Breakdown (Last 6 Months)</div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;">
+    {% for month in monthly_comparison %}
+    <div style="background:var(--surface2);border:1px solid {% if month.net_positive %}rgba(52,211,153,0.2){% else %}rgba(248,113,113,0.2){% endif %};border-radius:10px;padding:14px;">
+      <div style="font-size:11px;color:var(--muted);margin-bottom:8px;">{{ month.month }}</div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:2px;">Income</div>
+      <div style="font-size:15px;font-weight:600;color:var(--success);margin-bottom:6px;">KES {{ month.income|floatformat:0 }}</div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:2px;">Expenses</div>
+      <div style="font-size:15px;font-weight:600;color:var(--danger);margin-bottom:6px;">KES {{ month.expenses|floatformat:0 }}</div>
+      <div style="border-top:1px solid var(--border);margin:8px 0;padding-top:8px;">
+        <div style="font-size:11px;color:var(--muted);margin-bottom:2px;">Net</div>
+        <div style="font-size:16px;font-weight:600;color:{% if month.net_positive %}var(--success){% else %}var(--danger){% endif %};">
+          {% if month.net_positive %}+{% endif %}KES {{ month.net|floatformat:0 }}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- CATEGORY TRENDS -->
+{% if category_trends %}
+<div class="card" style="margin-bottom:24px;">
+  <div class="section-title">Category Trends (Last 3 Months)</div>
+  <canvas id="categoryTrendChart" style="max-height:280px;"></canvas>
+</div>
+{% endif %}
+
+<!-- TOP EXPENSES -->
+<div class="card">
+  <div class="section-title">Top 10 Largest Expenses</div>
+  <div class="tx-list">
+    {% for exp in top_expenses %}
+    <div class="tx-item">
+      <div class="tx-icon" style="background:{{ exp.color }}22;">{{ exp.icon }}</div>
+      <div class="tx-info">
+        <div class="tx-name">{{ exp.description }}</div>
+        <div class="tx-meta">{{ exp.date|date:"j M Y" }} · {{ exp.get_category_display }}</div>
+      </div>
+      <div class="tx-amount expense">-KES {{ exp.amount|floatformat:2 }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<script>
+// Income vs Expenses Chart (Last 6 Months)
+const incExpCtx = document.getElementById('incomeExpenseChart');
+if (incExpCtx) {
+  new Chart(incExpCtx, {
+    type: 'bar',
+    data: {
+      labels: {{ monthly_labels|safe }},
+      datasets: [
+        {
+          label: 'Income',
+          data: {{ monthly_income|safe }},
+          backgroundColor: 'rgba(52,211,153,0.6)',
+          borderColor: '#34d399',
+          borderWidth: 2,
+          borderRadius: 8
+        },
+        {
+          label: 'Expenses',
+          data: {{ monthly_expenses|safe }},
+          backgroundColor: 'rgba(248,113,113,0.6)',
+          borderColor: '#f87171',
+          borderWidth: 2,
+          borderRadius: 8
+        },
+        {
+          label: 'Net (Unspent)',
+          data: {{ monthly_net|safe }},
+          backgroundColor: 'rgba(45,212,191,0.6)',
+          borderColor: '#2dd4bf',
+          borderWidth: 2,
+          borderRadius: 8,
+          type: 'line'
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      plugins: {
+        legend: {
+          display: true,
+          position: 'top',
+          labels: { color: '#e8eaf0', font: {size: 11}, padding: 12, usePointStyle: true }
+        },
+        tooltip: {
+          callbacks: {
+            label: function(context) {
+              let label = context.dataset.label || '';
+              if (label) {
+                label += ': ';
+              }
+              label += 'KES ' + context.parsed.y.toLocaleString();
+              return label;
+            }
+          }
+        }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          ticks: { color: '#8892a4', font: {size: 11} },
+          grid: { color: 'rgba(255,255,255,0.05)' }
+        },
+        x: {
+          ticks: { color: '#8892a4', font: {size: 11} },
+          grid: { display: false }
+        }
+      }
+    }
+  });
+}
+
+// Day of Week Chart
+const dayCtx = document.getElementById('dayChart');
+if (dayCtx) {
+  new Chart(dayCtx, {
+    type: 'bar',
+    data: {
+      labels: {{ day_labels|safe }},
+      datasets: [{
+        label: 'Spending',
+        data: {{ day_amounts|safe }},
+        backgroundColor: 'rgba(245,158,11,0.6)',
+        borderColor: '#f59e0b',
+        borderWidth: 2,
+        borderRadius: 8
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      plugins: {
+        legend: { display: false }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          ticks: { color: '#8892a4', font: {size: 11} },
+          grid: { color: 'rgba(255,255,255,0.05)' }
+        },
+        x: {
+          ticks: { color: '#8892a4', font: {size: 11} },
+          grid: { display: false }
+        }
+      }
+    }
+  });
+}
+
+// Category Trends Chart
+{% if category_trends %}
+const trendCtx = document.getElementById('categoryTrendChart');
+if (trendCtx) {
+  const datasets = [];
+  {% for cat_key, cat_data in category_trends.items %}
+  datasets.push({
+    label: '{{ cat_data.label }}',
+    data: {{ cat_data.data|safe }},
+    borderColor: '{{ cat_data.color }}',
+    backgroundColor: '{{ cat_data.color }}44',
+    borderWidth: 2,
+    tension: 0.3,
+    fill: true
+  });
+  {% endfor %}
+
+  new Chart(trendCtx, {
+    type: 'line',
+    data: {
+      labels: {{ trend_months_labels|safe }},
+      datasets: datasets
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      plugins: {
+        legend: {
+          display: true,
+          position: 'top',
+          labels: { color: '#e8eaf0', font: {size: 11}, padding: 12, usePointStyle: true }
+        }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          ticks: { color: '#8892a4', font: {size: 11} },
+          grid: { color: 'rgba(255,255,255,0.05)' }
+        },
+        x: {
+          ticks: { color: '#8892a4', font: {size: 11} },
+          grid: { color: 'rgba(255,255,255,0.05)' }
+        }
+      }
+    }
+  });
+}
+{% endif %}
+</script>
+
+{% endblock %}

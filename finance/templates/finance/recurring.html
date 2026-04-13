@@ -1,0 +1,111 @@
+{% extends "finance/base.html" %}
+{% block title %}Recurring Expenses{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h2>Recurring Expenses</h2>
+  <p>Auto-create expenses for subscriptions, bills, and regular payments</p>
+</div>
+
+<div class="two-col" style="align-items:start;">
+
+  <!-- ADD FORM -->
+  <div class="card">
+    <div class="section-title">Add Recurring Expense</div>
+    <form method="post" action="{% url 'recurring' %}">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="add">
+      <div class="form-group">
+        <label>Category</label>
+        {{ form.category }}
+        {% if form.category.errors %}<p style="color:var(--danger);font-size:12px;margin-top:4px;">{{ form.category.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="form-group">
+        <label>Description</label>
+        {{ form.description }}
+        {% if form.description.errors %}<p style="color:var(--danger);font-size:12px;margin-top:4px;">{{ form.description.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="form-group">
+        <label>Amount (KES)</label>
+        {{ form.amount }}
+        {% if form.amount.errors %}<p style="color:var(--danger);font-size:12px;margin-top:4px;">{{ form.amount.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="form-group">
+        <label>Frequency</label>
+        {{ form.frequency }}
+        {% if form.frequency.errors %}<p style="color:var(--danger);font-size:12px;margin-top:4px;">{{ form.frequency.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="form-group">
+        <label>Start Date</label>
+        {{ form.start_date }}
+        {% if form.start_date.errors %}<p style="color:var(--danger);font-size:12px;margin-top:4px;">{{ form.start_date.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="form-group">
+        <label>End Date (optional)</label>
+        {{ form.end_date }}
+      </div>
+      <div class="form-group" style="display:flex;align-items:center;gap:8px;">
+        {{ form.is_active }}
+        <label style="margin:0;">Active</label>
+      </div>
+      <button type="submit" class="btn btn-primary btn-w100">+ Add Recurring</button>
+    </form>
+  </div>
+
+  <!-- INFO CARD -->
+  <div class="card">
+    <div class="section-title">How It Works</div>
+    <div style="font-size:13px;color:var(--muted);line-height:1.7;">
+      <p style="margin-bottom:12px;">🔄 <strong style="color:var(--text);">Set up recurring expenses</strong> like subscriptions, rent, or monthly bills.</p>
+      <p style="margin-bottom:12px;">⏰ The system checks if new expenses should be created based on the frequency you set.</p>
+      <p style="margin-bottom:12px;">✅ Click "Process All Recurring" below to create due expenses automatically.</p>
+      <p>💡 You can activate/deactivate recurring items anytime.</p>
+    </div>
+    <form method="post" action="{% url 'recurring' %}" style="margin-top:16px;">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="process">
+      <button type="submit" class="btn btn-warn btn-w100">⚡ Process All Recurring</button>
+    </form>
+  </div>
+
+</div>
+
+<!-- RECURRING LIST -->
+<div class="card" style="margin-top:20px;">
+  <div class="section-title">All Recurring Expenses</div>
+
+  {% if recurring %}
+    <div class="tx-list">
+      {% for r in recurring %}
+      <div class="tx-item">
+        <div class="tx-icon" style="background:{% if r.is_active %}var(--success){% else %}var(--muted){% endif %}22;">
+          {% if r.is_active %}✓{% else %}⏸{% endif %}
+        </div>
+        <div class="tx-info">
+          <div class="tx-name">{{ r.description }}</div>
+          <div class="tx-meta">
+            {{ r.get_category_display }} · {{ r.get_frequency_display }} · KES {{ r.amount|floatformat:2 }}
+            {% if r.last_created %} · Last: {{ r.last_created|date:"j M Y" }}{% endif %}
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <form method="post" action="{% url 'toggle_recurring' r.pk %}" style="margin:0;">
+            {% csrf_token %}
+            <button type="submit" class="btn" style="padding:5px 10px;font-size:12px;background:rgba(255,255,255,.08);color:var(--text);">
+              {% if r.is_active %}Pause{% else %}Activate{% endif %}
+            </button>
+          </form>
+          <form method="post" action="{% url 'delete_recurring' r.pk %}" style="margin:0;">
+            {% csrf_token %}
+            <button type="submit" class="del-btn" onclick="return confirm('Delete this recurring expense?')">✕</button>
+          </form>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty"><div class="empty-icon">🔄</div><p>No recurring expenses set up</p></div>
+  {% endif %}
+</div>
+
+{% endblock %}

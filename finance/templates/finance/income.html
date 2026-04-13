@@ -1,0 +1,100 @@
+{% extends "finance/base.html" %}
+{% block title %}Income{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h2>Income</h2>
+  <p>Track all your revenue sources</p>
+</div>
+
+<div class="two-col" style="align-items:start;">
+
+  <!-- ADD FORM -->
+  <div class="card">
+    <div class="section-title">Add Income</div>
+    <form method="post" action="{% url 'income' %}">
+      {% csrf_token %}
+      <div class="form-group">
+        <label>Category</label>
+        {{ form.category }}
+        {% if form.category.errors %}<p style="color:var(--danger);font-size:12px;margin-top:4px;">{{ form.category.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="form-group">
+        <label>Description</label>
+        {{ form.description }}
+        {% if form.description.errors %}<p style="color:var(--danger);font-size:12px;margin-top:4px;">{{ form.description.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="form-group">
+        <label>Amount (KES)</label>
+        {{ form.amount }}
+        {% if form.amount.errors %}<p style="color:var(--danger);font-size:12px;margin-top:4px;">{{ form.amount.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="form-group">
+        <label>Date</label>
+        {{ form.date }}
+      </div>
+      <button type="submit" class="btn btn-primary btn-w100">+ Add Income</button>
+    </form>
+  </div>
+
+  <!-- BREAKDOWN -->
+  <div class="card">
+    <div class="section-title">{{ current_month }} Income Breakdown</div>
+    {% if cat_breakdown %}
+      {% for item in cat_breakdown %}
+      <div style="margin-bottom:14px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+          <span style="font-size:13px;">{{ item.label }}</span>
+          <span style="font-size:13px;font-weight:600;">
+            KES {{ item.total|floatformat:2 }}
+            <span style="color:var(--muted);font-weight:400;">({{ item.pct }}%)</span>
+          </span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" style="width:{{ item.pct }}%;background:{{ item.color }};"></div>
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="empty"><div class="empty-icon">💰</div><p>No income this month</p></div>
+    {% endif %}
+
+    <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border);">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:13px;color:var(--muted);">Total This Month</span>
+        <span style="font-size:18px;font-weight:600;color:var(--success);">{{ total_month }}</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- INCOME LIST -->
+<div class="card" style="margin-top:20px;">
+  <div class="section-title">All Income</div>
+
+  {% if incomes %}
+    <div class="tx-list">
+      {% for i in incomes %}
+      <div class="tx-item">
+        <div class="tx-icon" style="background:{{ i.color }}22;">{{ i.icon }}</div>
+        <div class="tx-info">
+          <div class="tx-name">{{ i.description }}</div>
+          <div class="tx-meta">{{ i.date|date:"j M Y" }} · {{ i.get_category_display }}</div>
+        </div>
+        <div class="tx-amount" style="color:var(--success);">+KES {{ i.amount|floatformat:2 }}</div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <a href="{% url 'edit_income' i.pk %}" class="del-btn" style="opacity:.7;text-decoration:none;">✎</a>
+          <form method="post" action="{% url 'delete_income' i.pk %}" style="margin:0;">
+            {% csrf_token %}
+            <button type="submit" class="del-btn" onclick="return confirm('Delete this income?')">✕</button>
+          </form>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty"><div class="empty-icon">💰</div><p>No income recorded</p></div>
+  {% endif %}
+</div>
+
+{% endblock %}

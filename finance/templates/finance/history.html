@@ -1,0 +1,59 @@
+{% extends "finance/base.html" %}
+{% block title %}History{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h2>Transaction History</h2>
+  <p>All expenses and savings in one place</p>
+</div>
+
+<!-- MONTH SELECTOR -->
+<div class="month-bar">
+  {% for mo in month_options %}
+    <a href="{% url 'history' %}?year={{ mo.year }}&month={{ mo.month }}&type={{ type_filter }}"
+       class="month-pill {% if mo.active %}active{% endif %}">{{ mo.label }}</a>
+  {% endfor %}
+</div>
+
+<!-- FILTER + SUMMARY -->
+<div class="card">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
+    <div style="font-size:13px;color:var(--muted);">
+      {{ item_count }} transaction{{ item_count|pluralize }} ·
+      Expenses: <span style="color:var(--danger);">{{ total_exp }}</span> ·
+      Saved: <span style="color:var(--success);">{{ total_sav }}</span>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <a href="?year={{ sel_year }}&month={{ sel_month }}&type=all"
+         style="padding:6px 14px;border-radius:20px;font-size:12px;font-weight:500;border:1px solid var(--border2);color:{% if type_filter == 'all' %}#0f1117{% else %}var(--muted){% endif %};background:{% if type_filter == 'all' %}var(--accent){% else %}transparent{% endif %};">All</a>
+      <a href="?year={{ sel_year }}&month={{ sel_month }}&type=expense"
+         style="padding:6px 14px;border-radius:20px;font-size:12px;font-weight:500;border:1px solid var(--border2);color:{% if type_filter == 'expense' %}#0f1117{% else %}var(--muted){% endif %};background:{% if type_filter == 'expense' %}var(--accent){% else %}transparent{% endif %};">Expenses</a>
+      <a href="?year={{ sel_year }}&month={{ sel_month }}&type=saving"
+         style="padding:6px 14px;border-radius:20px;font-size:12px;font-weight:500;border:1px solid var(--border2);color:{% if type_filter == 'saving' %}#0f1117{% else %}var(--muted){% endif %};background:{% if type_filter == 'saving' %}var(--success){% else %}transparent{% endif %};">Savings</a>
+    </div>
+  </div>
+
+  {% if items %}
+    <div class="tx-list">
+      {% for item in items %}
+      <div class="tx-item">
+        <div class="tx-icon" style="background:{{ item.color }}22;">{{ item.icon }}</div>
+        <div class="tx-info">
+          <div class="tx-name">{{ item.label }}</div>
+          <div class="tx-meta">{{ item.date|date:"j M Y" }} · {{ item.sub }}</div>
+        </div>
+        <div class="tx-amount {{ item.type }}">
+          {% if item.type == 'expense' %}-{% else %}+{% endif %}KES {{ item.amount|floatformat:2 }}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty">
+      <div class="empty-icon">📋</div>
+      <p>No transactions for this period</p>
+    </div>
+  {% endif %}
+</div>
+
+{% endblock %}

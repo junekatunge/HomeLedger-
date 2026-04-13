@@ -1,0 +1,52 @@
+{% extends "finance/base.html" %}
+{% block title %}Edit Expected Income{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h2>Edit Expected Income</h2>
+  <p>Update expected income details</p>
+</div>
+
+<div class="card" style="max-width:600px;">
+  <div class="section-title">Expected Income Details</div>
+  <form method="post" action="{% url 'edit_expected_income' expected.pk %}">
+    {% csrf_token %}
+
+    <div class="form-group">
+      <label>Category</label>
+      {{ form.category }}
+      {% if form.category.errors %}<p style="color:var(--danger);font-size:12px;margin-top:4px;">{{ form.category.errors.0 }}</p>{% endif %}
+    </div>
+
+    <div class="form-group">
+      <label>Description</label>
+      {{ form.description }}
+      {% if form.description.errors %}<p style="color:var(--danger);font-size:12px;margin-top:4px;">{{ form.description.errors.0 }}</p>{% endif %}
+    </div>
+
+    <div class="form-group">
+      <label>Expected Amount (KES)</label>
+      {{ form.expected_amount }}
+      {% if form.expected_amount.errors %}<p style="color:var(--danger);font-size:12px;margin-top:4px;">{{ form.expected_amount.errors.0 }}</p>{% endif %}
+    </div>
+
+    <div class="form-group">
+      <label>Expected Date</label>
+      {{ form.expected_date }}
+      {% if form.expected_date.errors %}<p style="color:var(--danger);font-size:12px;margin-top:4px;">{{ form.expected_date.errors.0 }}</p>{% endif %}
+    </div>
+
+    <div class="form-group">
+      <label>Notes (Optional)</label>
+      {{ form.notes }}
+      {% if form.notes.errors %}<p style="color:var(--danger);font-size:12px;margin-top:4px;">{{ form.notes.errors.0 }}</p>{% endif %}
+    </div>
+
+    <div style="display:flex;gap:12px;margin-top:24px;">
+      <button type="submit" class="btn btn-primary" style="flex:1;">Save Changes</button>
+      <a href="{% url 'expected_income' %}" class="btn" style="flex:1;background:var(--surface2);text-align:center;line-height:40px;">Cancel</a>
+    </div>
+  </form>
+</div>
+
+{% endblock %}

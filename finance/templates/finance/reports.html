@@ -1,0 +1,117 @@
+{% extends "finance/base.html" %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h2>Reports & Analytics</h2>
+  <p>Year-over-year comparisons, trends, and data exports</p>
+</div>
+
+<!-- EXPORT BUTTONS -->
+<div style="display:flex;gap:12px;margin-bottom:24px;">
+  <a href="{% url 'reports' %}?export=expenses_csv" class="btn btn-primary">📥 Export Expenses CSV</a>
+  <a href="{% url 'reports' %}?export=income_csv" class="btn btn-primary">📥 Export Income CSV</a>
+</div>
+
+<!-- YEAR COMPARISON -->
+<div class="card" style="margin-bottom:20px;">
+  <div class="section-title">Year-over-Year Comparison</div>
+  <div class="two-col">
+    <div>
+      <div style="font-size:11px;text-transform:uppercase;color:var(--muted);margin-bottom:6px;">This Year Expenses</div>
+      <div style="font-size:24px;font-weight:600;color:var(--accent2);">{{ current_year_exp }}</div>
+    </div>
+    <div>
+      <div style="font-size:11px;text-transform:uppercase;color:var(--muted);margin-bottom:6px;">Last Year Expenses</div>
+      <div style="font-size:24px;font-weight:600;color:var(--muted);">{{ last_year_exp }}</div>
+    </div>
+    <div>
+      <div style="font-size:11px;text-transform:uppercase;color:var(--muted);margin-bottom:6px;">This Year Income</div>
+      <div style="font-size:24px;font-weight:600;color:var(--success);">{{ current_year_inc }}</div>
+    </div>
+    <div>
+      <div style="font-size:11px;text-transform:uppercase;color:var(--muted);margin-bottom:6px;">Last Year Income</div>
+      <div style="font-size:24px;font-weight:600;color:var(--muted);">{{ last_year_inc }}</div>
+    </div>
+  </div>
+</div>
+
+<!-- MONTHLY TREND CHART -->
+<div class="card" style="margin-bottom:20px;">
+  <div class="section-title">Monthly Income vs Expenses (This Year)</div>
+  <canvas id="monthlyChart" style="max-height:300px;"></canvas>
+</div>
+
+<!-- CATEGORY AVERAGES -->
+<div class="card">
+  <div class="section-title">Average Monthly Spending by Category</div>
+  {% if cat_avg %}
+    {% for cat in cat_avg %}
+    <div style="margin-bottom:14px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+        <span style="font-size:13px;">{{ cat.category }}</span>
+        <span style="font-size:13px;font-weight:600;">
+          Avg: KES {{ cat.avg|floatformat:2 }}
+          <span style="color:var(--muted);font-weight:400;">(Total: KES {{ cat.total|floatformat:2 }})</span>
+        </span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" style="width:{{ cat.avg|floatformat:0 }}%;max-width:100%;background:{{ cat.color }};"></div>
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}
+    <div class="empty"><div class="empty-icon">📊</div><p>No expense data available</p></div>
+  {% endif %}
+</div>
+
+<script>
+// Monthly Income vs Expenses Chart
+const ctx = document.getElementById('monthlyChart');
+if (ctx) {
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: {{ monthly_labels|safe }},
+      datasets: [
+        {
+          label: 'Income',
+          data: {{ monthly_income|safe }},
+          backgroundColor: 'rgba(52, 211, 153, 0.6)',
+          borderColor: 'rgba(52, 211, 153, 1)',
+          borderWidth: 1
+        },
+        {
+          label: 'Expenses',
+          data: {{ monthly_expenses|safe }},
+          backgroundColor: 'rgba(248, 113, 113, 0.6)',
+          borderColor: 'rgba(248, 113, 113, 1)',
+          borderWidth: 1
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      plugins: {
+        legend: {
+          labels: { color: '#e8eaf0' }
+        }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          ticks: { color: '#8892a4' },
+          grid: { color: 'rgba(255,255,255,0.08)' }
+        },
+        x: {
+          ticks: { color: '#8892a4' },
+          grid: { color: 'rgba(255,255,255,0.08)' }
+        }
+      }
+    }
+  });
+}
+</script>
+
+{% endblock %}

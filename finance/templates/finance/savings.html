@@ -1,0 +1,171 @@
+{% extends "finance/base.html" %}
+{% block title %}Savings{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h2>Savings</h2>
+  <p>Set goals and watch your savings grow</p>
+</div>
+
+<!-- TRANSFER UNSPENT TO SAVINGS -->
+{% if unspent_positive and unspent_raw > 0 and goals %}
+<div class="card" style="margin-bottom:24px;background:rgba(45,212,191,0.05);border-color:rgba(45,212,191,0.3);">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
+    <div style="font-size:28px;">💰</div>
+    <div>
+      <div style="font-size:15px;font-weight:600;color:var(--accent);">Transfer This Month's Unspent Money</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:2px;">You have {{ unspent_amount }} unspent this month. Move it to a savings goal!</div>
+    </div>
+  </div>
+  <form method="post" action="{% url 'transfer_to_savings' %}" style="display:flex;gap:12px;align-items:end;">
+    {% csrf_token %}
+    <div class="form-group" style="flex:1;margin-bottom:0;">
+      <label>Select Savings Goal</label>
+      <select name="goal_id" class="form-control" required>
+        <option value="">Choose a goal...</option>
+        {% for goal in goals %}
+        <option value="{{ goal.pk }}">{{ goal.name }} ({{ goal.percentage }}% complete)</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group" style="width:180px;margin-bottom:0;">
+      <label>Amount (KES)</label>
+      <input type="number" name="amount" class="form-control" value="{{ unspent_raw }}" step="0.01" min="0.01" required>
+    </div>
+    <button type="submit" class="btn btn-primary" style="white-space:nowrap;">💾 Transfer to Savings</button>
+  </form>
+</div>
+{% endif %}
+
+<div class="two-col" style="align-items:start;margin-bottom:24px;">
+
+  <!-- NEW GOAL -->
+  <div class="card">
+    <div class="section-title">New Saving Goal</div>
+    <form method="post" action="{% url 'savings' %}">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="add_goal">
+      <div class="form-group">
+        <label>Goal Name</label>
+        {{ goal_form.name }}
+        {% if goal_form.name.errors %}<p style="color:var(--danger);font-size:12px;margin-top:4px;">{{ goal_form.name.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="form-group">
+        <label>Target Amount (KES)</label>
+        {{ goal_form.target }}
+        {% if goal_form.target.errors %}<p style="color:var(--danger);font-size:12px;margin-top:4px;">{{ goal_form.target.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="form-group">
+        <label>Target Date (optional)</label>
+        {{ goal_form.target_date }}
+      </div>
+      <button type="submit" class="btn btn-warn btn-w100">+ Create Goal</button>
+    </form>
+  </div>
+
+  <!-- ADD ENTRY -->
+  <div class="card">
+    <div class="section-title">Add Saving Entry</div>
+    {% if goals %}
+    <form method="post" action="{% url 'savings' %}">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="add_entry">
+      <div class="form-group">
+        <label>Select Goal</label>
+        {{ entry_form.goal }}
+        {% if entry_form.goal.errors %}<p style="color:var(--danger);font-size:12px;margin-top:4px;">{{ entry_form.goal.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="form-group">
+        <label>Amount (KES)</label>
+        {{ entry_form.amount }}
+        {% if entry_form.amount.errors %}<p style="color:var(--danger);font-size:12px;margin-top:4px;">{{ entry_form.amount.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="form-group">
+        <label>Note (optional)</label>
+        {{ entry_form.note }}
+      </div>
+      <div class="form-group">
+        <label>Date</label>
+        {{ entry_form.date }}
+      </div>
+      <button type="submit" class="btn btn-primary btn-w100">+ Save Entry</button>
+    </form>
+    {% else %}
+      <div class="empty"><div class="empty-icon">🎯</div><p>Create a goal first, then add saving entries</p></div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- GOALS GRID -->
+<div class="section-title">Your Goals</div>
+{% if goals %}
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin-bottom:24px;">
+  {% for g in goals %}
+    {% with saved=g.total_saved pct=g.percentage days=g.days_left %}
+    <div class="goal-card">
+      <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:4px;">
+        <div class="goal-name">{{ g.name }}</div>
+        <div style="display:flex;gap:4px;">
+          <a href="{% url 'edit_goal' g.pk %}" class="btn" style="padding:3px 8px;font-size:11px;background:rgba(255,255,255,.08);color:var(--text);">✎</a>
+          <form method="post" action="{% url 'delete_goal' g.pk %}" style="margin:0;">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger" onclick="return confirm('Delete this goal and all entries?')" style="padding:3px 8px;font-size:11px;">✕</button>
+          </form>
+        </div>
+      </div>
+      <div class="goal-meta">
+        {% if g.target_date %}
+          Target: {{ g.target_date|date:"j M Y" }}
+          {% if days is not None %}
+            · {% if days > 0 %}{{ days }} day{{ days|pluralize }} left{% elif days == 0 %}Due today{% else %}{{ days|cut:"-" }} day{{ days|cut:"-"|pluralize }} overdue{% endif %}
+          {% endif %}
+        {% else %}
+          No deadline set
+        {% endif %}
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" style="width:{{ pct }}%;background:{% if pct >= 100 %}var(--accent){% else %}var(--success){% endif %};"></div>
+      </div>
+      <div class="goal-amounts">
+        <span style="color:var(--success);font-weight:600;">KES {{ saved|floatformat:2 }}</span>
+        <span style="color:var(--muted);">of KES {{ g.target|floatformat:2 }} · {{ pct }}%</span>
+      </div>
+      {% if pct >= 100 %}
+        <div style="margin-top:10px;font-size:12px;color:var(--accent);font-weight:500;">🎉 Goal reached!</div>
+      {% endif %}
+    </div>
+    {% endwith %}
+  {% endfor %}
+</div>
+{% else %}
+  <div class="card" style="margin-bottom:24px;">
+    <div class="empty"><div class="empty-icon">🏦</div><p>No goals yet — create one above</p></div>
+  </div>
+{% endif %}
+
+<!-- SAVING HISTORY -->
+<div class="card">
+  <div class="section-title">Saving History</div>
+  {% if entries %}
+    <div class="tx-list">
+      {% for s in entries %}
+      <div class="tx-item">
+        <div class="tx-icon" style="background:rgba(52,211,153,0.15);">💰</div>
+        <div class="tx-info">
+          <div class="tx-name">{{ s.goal.name }}{% if s.note %} — {{ s.note }}{% endif %}</div>
+          <div class="tx-meta">{{ s.date|date:"j M Y" }}</div>
+        </div>
+        <div class="tx-amount saving">+KES {{ s.amount|floatformat:2 }}</div>
+        <form method="post" action="{% url 'delete_saving_entry' s.pk %}" style="margin:0;">
+          {% csrf_token %}
+          <button type="submit" class="del-btn" onclick="return confirm('Delete this entry?')">✕</button>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty"><div class="empty-icon">💰</div><p>No saving entries yet</p></div>
+  {% endif %}
+</div>
+
+{% endblock %}

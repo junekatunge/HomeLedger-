@@ -1,0 +1,113 @@
+{% extends "finance/base.html" %}
+{% block title %}Expenses{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h2>Expenses</h2>
+  <p>Track all your household spending</p>
+</div>
+
+<div class="two-col" style="align-items:start;">
+
+  <!-- ADD FORM -->
+  <div class="card">
+    <div class="section-title">Add Expense</div>
+    <form method="post" action="{% url 'expenses' %}">
+      {% csrf_token %}
+      <div class="form-group">
+        <label>Category</label>
+        {{ form.category }}
+        {% if form.category.errors %}<p style="color:var(--danger);font-size:12px;margin-top:4px;">{{ form.category.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="form-group">
+        <label>Description</label>
+        {{ form.description }}
+        {% if form.description.errors %}<p style="color:var(--danger);font-size:12px;margin-top:4px;">{{ form.description.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="form-group">
+        <label>Amount (KES)</label>
+        {{ form.amount }}
+        {% if form.amount.errors %}<p style="color:var(--danger);font-size:12px;margin-top:4px;">{{ form.amount.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="form-group">
+        <label>Date</label>
+        {{ form.date }}
+      </div>
+      <button type="submit" class="btn btn-primary btn-w100">+ Add Expense</button>
+    </form>
+  </div>
+
+  <!-- BREAKDOWN -->
+  <div class="card">
+    <div class="section-title">{{ current_month }} Category Breakdown</div>
+    {% if cat_breakdown %}
+      {% for item in cat_breakdown %}
+      <div style="margin-bottom:14px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+          <span style="font-size:13px;">{{ item.label }}</span>
+          <span style="font-size:13px;font-weight:600;">
+            KES {{ item.total|floatformat:2 }}
+            <span style="color:var(--muted);font-weight:400;">({{ item.pct }}%)</span>
+          </span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" style="width:{{ item.pct }}%;background:{{ item.color }};"></div>
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="empty"><div class="empty-icon">📊</div><p>No expenses this month</p></div>
+    {% endif %}
+
+    <div style="margin-top:20px;">
+      <div class="section-title">Monthly Summary</div>
+      {% for m in monthly_summary %}
+      <div class="summary-row">
+        <span class="s-label">{{ m.label }}</span>
+        <span class="s-val" style="color:var(--accent2);">{{ m.total }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- EXPENSE LIST -->
+<div class="card" style="margin-top:20px;">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+    <div class="section-title" style="margin-bottom:0;">All Expenses</div>
+    <form method="get" action="{% url 'expenses' %}" style="display:flex;gap:8px;align-items:center;">
+      <select name="category" class="form-control" style="width:auto;padding:6px 28px 6px 10px;font-size:12px;" onchange="this.form.submit()">
+        <option value="all" {% if filter_cat == 'all' %}selected{% endif %}>All categories</option>
+        {% for val, label in category_choices %}
+        <option value="{{ val }}" {% if filter_cat == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </form>
+  </div>
+
+  {% if expenses %}
+    <div class="tx-list">
+      {% for e in expenses %}
+      <div class="tx-item">
+        <div class="tx-icon" style="background:{{ e.color }}22;">{{ e.icon }}</div>
+        <div class="tx-info">
+          <div class="tx-name">{{ e.description }}</div>
+          <div class="tx-meta">{{ e.date|date:"j M Y" }} · {{ e.get_category_display }}</div>
+        </div>
+        <div class="tx-amount expense">-KES {{ e.amount|floatformat:2 }}</div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <a href="{% url 'edit_expense' e.pk %}" class="del-btn" style="opacity:.7;text-decoration:none;">✎</a>
+          <form method="post" action="{% url 'delete_expense' e.pk %}" style="margin:0;">
+            {% csrf_token %}
+            <button type="submit" class="del-btn" onclick="return confirm('Delete this expense?')">✕</button>
+          </form>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty"><div class="empty-icon">💳</div><p>No expenses found</p></div>
+  {% endif %}
+</div>
+
+{% endblock %}

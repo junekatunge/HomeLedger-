@@ -1,0 +1,317 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HomeLedger — {% block title %}Finance Tracker{% endblock %}</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+/* Dark Theme (Default) */
+:root, [data-theme="dark"] {
+  --bg:#0f1117; --surface:#181c27; --surface2:#1e2336;
+  --border:rgba(255,255,255,0.08); --border2:rgba(255,255,255,0.14);
+  --text:#e8eaf0; --muted:#8892a4;
+  --accent:#2dd4bf; --accent2:#f59e0b;
+  --danger:#f87171; --success:#34d399; --purple:#a78bfa; --blue:#60a5fa;
+  --r:12px;
+}
+
+/* Light Theme */
+[data-theme="light"] {
+  --bg:#f8f9fa; --surface:#ffffff; --surface2:#f1f3f5;
+  --border:rgba(0,0,0,0.08); --border2:rgba(0,0,0,0.14);
+  --text:#1a1a1a; --muted:#6c757d;
+  --accent:#0ea5e9; --accent2:#f59e0b;
+  --danger:#dc2626; --success:#16a34a; --purple:#9333ea; --blue:#3b82f6;
+  --r:12px;
+}
+
+/* Blue Theme */
+[data-theme="blue"] {
+  --bg:#0c1221; --surface:#1a2332; --surface2:#1e2940;
+  --border:rgba(59,130,246,0.12); --border2:rgba(59,130,246,0.2);
+  --text:#e0f2fe; --muted:#94a3b8;
+  --accent:#3b82f6; --accent2:#f59e0b;
+  --danger:#f87171; --success:#34d399; --purple:#a78bfa; --blue:#60a5fa;
+  --r:12px;
+}
+
+/* Green Theme */
+[data-theme="green"] {
+  --bg:#0a1411; --surface:#132420; --surface2:#1a2e28;
+  --border:rgba(16,185,129,0.12); --border2:rgba(16,185,129,0.2);
+  --text:#d1fae5; --muted:#86a396;
+  --accent:#10b981; --accent2:#fbbf24;
+  --danger:#f87171; --success:#34d399; --purple:#a78bfa; --blue:#60a5fa;
+  --r:12px;
+}
+
+/* Purple Theme */
+[data-theme="purple"] {
+  --bg:#110e1a; --surface:#1e1929; --surface2:#2a2238;
+  --border:rgba(168,85,247,0.12); --border2:rgba(168,85,247,0.2);
+  --text:#f3e8ff; --muted:#a78baf;
+  --accent:#a855f7; --accent2:#f59e0b;
+  --danger:#f87171; --success:#34d399; --purple:#a78bfa; --blue:#60a5fa;
+  --r:12px;
+}
+
+/* Rose Theme */
+[data-theme="rose"] {
+  --bg:#1a0e14; --surface:#2a1825; --surface2:#341e2e;
+  --border:rgba(244,63,94,0.12); --border2:rgba(244,63,94,0.2);
+  --text:#ffe4e6; --muted:#b89099;
+  --accent:#f43f5e; --accent2:#fbbf24;
+  --danger:#f87171; --success:#34d399; --purple:#a78bfa; --blue:#60a5fa;
+  --r:12px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+a{text-decoration:none;color:inherit;}
+.shell{display:flex;min-height:100vh;}
+
+/* SIDEBAR */
+.sidebar{width:220px;min-height:100vh;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:0;position:fixed;top:0;left:0;z-index:100;}
+.logo{padding:24px 20px 22px;border-bottom:1px solid var(--border);}
+.logo h1{font-family:'DM Serif Display',serif;font-size:20px;color:var(--accent);letter-spacing:-0.5px;}
+.logo p{font-size:11px;color:var(--muted);margin-top:3px;letter-spacing:0.6px;text-transform:uppercase;}
+.nav{padding:16px 0;flex:1;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:11px 20px;cursor:pointer;font-size:14px;font-weight:500;color:var(--muted);transition:all .15s;border-left:2px solid transparent;}
+.nav-item:hover{color:var(--text);background:rgba(255,255,255,.04);}
+.nav-item.active{color:var(--accent);border-left-color:var(--accent);background:rgba(45,212,191,.06);}
+.nav-icon{font-size:16px;flex-shrink:0;}
+.sidebar-foot{padding:16px 20px;border-top:1px solid var(--border);font-size:11px;color:var(--muted);}
+.sidebar-foot strong{display:block;font-size:13px;color:var(--text);margin-bottom:2px;}
+
+/* MAIN */
+.main{margin-left:220px;flex:1;padding:32px 36px;min-height:100vh;}
+
+/* PAGE HEADER */
+.page-header{margin-bottom:28px;}
+.page-header h2{font-family:'DM Serif Display',serif;font-size:28px;font-weight:400;}
+.page-header p{color:var(--muted);font-size:14px;margin-top:4px;}
+
+/* CARDS */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:20px 24px;}
+
+/* STATS GRID */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px;}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:18px 20px;}
+.stat-label{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);font-weight:500;margin-bottom:8px;}
+.stat-value{font-size:24px;font-family:'DM Serif Display',serif;font-weight:400;line-height:1;}
+.stat-sub{font-size:12px;color:var(--muted);margin-top:6px;}
+.stat-card.c-warn{border-color:rgba(245,158,11,.3);background:rgba(245,158,11,.05);}
+.stat-card.c-warn .stat-value{color:var(--accent2);}
+.stat-card.c-sav{border-color:rgba(52,211,153,.3);background:rgba(52,211,153,.05);}
+.stat-card.c-sav .stat-value{color:var(--success);}
+.stat-card.c-accent{border-color:rgba(45,212,191,.3);background:rgba(45,212,191,.05);}
+.stat-card.c-accent .stat-value{color:var(--accent);}
+
+/* GRIDS */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+.section-title{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin-bottom:14px;}
+
+/* TRANSACTIONS */
+.tx-list{display:flex;flex-direction:column;}
+.tx-item{display:flex;align-items:center;padding:13px 0;border-bottom:1px solid var(--border);gap:14px;}
+.tx-item:last-child{border-bottom:none;}
+.tx-icon{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+.tx-info{flex:1;min-width:0;}
+.tx-name{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.tx-meta{font-size:12px;color:var(--muted);margin-top:2px;}
+.tx-amount{font-size:15px;font-weight:600;flex-shrink:0;}
+.tx-amount.expense{color:var(--danger);}
+.tx-amount.saving{color:var(--success);}
+
+/* FORMS */
+.form-group{margin-bottom:14px;}
+.form-group label{display:block;font-size:11px;font-weight:500;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px;}
+.form-control{width:100%;background:var(--bg);border:1px solid var(--border2);border-radius:8px;padding:10px 12px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;transition:border-color .15s;outline:none;appearance:none;}
+.form-control:focus{border-color:var(--accent);}
+.form-control option{background:var(--surface);}
+select.form-control{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%238892a4' d='M6 8L0 0h12z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px;}
+
+/* BUTTONS */
+.btn{padding:10px 20px;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;cursor:pointer;border:none;transition:all .15s;display:inline-flex;align-items:center;gap:6px;}
+.btn-primary{background:var(--accent);color:#0f1117;}
+.btn-primary:hover{background:#5eead4;}
+.btn-warn{background:var(--accent2);color:#0f1117;}
+.btn-warn:hover{background:#fbbf24;}
+.btn-danger{background:rgba(248,113,113,.12);color:var(--danger);border:1px solid rgba(248,113,113,.25);padding:5px 10px;font-size:12px;}
+.btn-danger:hover{background:rgba(248,113,113,.22);}
+.btn-w100{width:100%;justify-content:center;}
+
+/* PROGRESS */
+.progress-bar{height:6px;background:rgba(255,255,255,.08);border-radius:10px;overflow:hidden;margin:8px 0 4px;}
+.progress-fill{height:100%;border-radius:10px;transition:width .4s ease;}
+
+/* GOAL CARD */
+.goal-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);padding:18px 20px;}
+.goal-name{font-size:15px;font-weight:500;margin-bottom:3px;}
+.goal-meta{font-size:12px;color:var(--muted);margin-bottom:10px;}
+.goal-amounts{display:flex;justify-content:space-between;font-size:12px;}
+
+/* MESSAGES / ALERTS */
+.alert{padding:12px 16px;border-radius:8px;font-size:13px;margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+.alert-success{background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.3);color:var(--success);}
+.alert-error{background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.3);color:var(--danger);}
+
+/* MONTH PILLS */
+.month-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px;}
+.month-pill{padding:6px 14px;border-radius:20px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid var(--border2);background:transparent;color:var(--muted);text-decoration:none;transition:all .15s;}
+.month-pill:hover{color:var(--text);}
+.month-pill.active{background:var(--accent);color:#0f1117;border-color:var(--accent);}
+
+/* SUMMARY ROW */
+.summary-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);font-size:13px;}
+.summary-row:last-child{border-bottom:none;}
+.summary-row .s-label{color:var(--muted);}
+.summary-row .s-val{font-weight:600;}
+
+/* EMPTY */
+.empty{text-align:center;padding:36px 20px;color:var(--muted);}
+.empty-icon{font-size:30px;margin-bottom:10px;opacity:.4;}
+.empty p{font-size:13px;}
+
+/* DELETE FORM */
+.del-btn{background:none;border:none;cursor:pointer;color:var(--muted);font-size:13px;padding:4px 6px;opacity:.5;transition:opacity .15s;font-family:'DM Sans',sans-serif;}
+.del-btn:hover{opacity:1;color:var(--danger);}
+
+::-webkit-scrollbar{width:5px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
+
+/* THEME SELECTOR */
+.theme-btn{background:none;border:none;padding:0;cursor:pointer;border-radius:6px;overflow:hidden;transition:all .2s;opacity:.6;}
+.theme-btn:hover{opacity:1;transform:scale(1.1);}
+.theme-btn.active{opacity:1;box-shadow:0 0 0 2px var(--accent);}
+.theme-btn div{width:100%;height:28px;border-radius:4px;}
+
+@media(max-width:900px){
+  .stats-grid{grid-template-columns:repeat(2,1fr);}
+  .two-col{grid-template-columns:1fr;}
+  .sidebar{width:58px;}
+  .sidebar .logo p,.sidebar .nav-item span,.sidebar-foot strong,.sidebar-foot>div:last-child{display:none;}
+  .sidebar .logo h1{font-size:15px;}
+  .theme-selector{border:none!important;padding-bottom:0!important;margin-bottom:0!important;}
+  .theme-label{display:none;}
+  .main{margin-left:58px;padding:20px 14px;}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <aside class="sidebar">
+    <div class="logo">
+      <h1>HomeLedger</h1>
+      <p>Finance Tracker</p>
+    </div>
+    <nav class="nav">
+      <a href="{% url 'dashboard' %}" class="nav-item {% if active_page == 'dashboard' %}active{% endif %}">
+        <span class="nav-icon">🏠</span><span>Dashboard</span>
+      </a>
+      <a href="{% url 'income' %}" class="nav-item {% if active_page == 'income' %}active{% endif %}">
+        <span class="nav-icon">💰</span><span>Income</span>
+      </a>
+      <a href="{% url 'expected_income' %}" class="nav-item {% if active_page == 'expected_income' %}active{% endif %}">
+        <span class="nav-icon">💸</span><span>Expected Income</span>
+      </a>
+      <a href="{% url 'expenses' %}" class="nav-item {% if active_page == 'expenses' %}active{% endif %}">
+        <span class="nav-icon">💳</span><span>Expenses</span>
+      </a>
+      <a href="{% url 'budget' %}" class="nav-item {% if active_page == 'budget' %}active{% endif %}">
+        <span class="nav-icon">💵</span><span>Budget</span>
+      </a>
+      <a href="{% url 'recurring' %}" class="nav-item {% if active_page == 'recurring' %}active{% endif %}">
+        <span class="nav-icon">🔄</span><span>Recurring</span>
+      </a>
+      <a href="{% url 'savings' %}" class="nav-item {% if active_page == 'savings' %}active{% endif %}">
+        <span class="nav-icon">🏦</span><span>Savings</span>
+      </a>
+      <a href="{% url 'analytics' %}" class="nav-item {% if active_page == 'analytics' %}active{% endif %}">
+        <span class="nav-icon">📊</span><span>Analytics</span>
+      </a>
+      <a href="{% url 'reports' %}" class="nav-item {% if active_page == 'reports' %}active{% endif %}">
+        <span class="nav-icon">📈</span><span>Reports</span>
+      </a>
+      <a href="{% url 'history' %}" class="nav-item {% if active_page == 'history' %}active{% endif %}">
+        <span class="nav-icon">📋</span><span>History</span>
+      </a>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="theme-selector" style="padding-bottom:12px;border-bottom:1px solid var(--border);margin-bottom:12px;">
+        <div class="theme-label" style="font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:8px;font-weight:600;">Theme</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
+          <button onclick="setTheme('dark')" class="theme-btn" data-theme="dark" title="Dark">
+            <div style="background:#0f1117;border:2px solid #2dd4bf;"></div>
+          </button>
+          <button onclick="setTheme('light')" class="theme-btn" data-theme="light" title="Light">
+            <div style="background:#f8f9fa;border:2px solid #0ea5e9;"></div>
+          </button>
+          <button onclick="setTheme('blue')" class="theme-btn" data-theme="blue" title="Blue">
+            <div style="background:#0c1221;border:2px solid #3b82f6;"></div>
+          </button>
+          <button onclick="setTheme('green')" class="theme-btn" data-theme="green" title="Green">
+            <div style="background:#0a1411;border:2px solid #10b981;"></div>
+          </button>
+          <button onclick="setTheme('purple')" class="theme-btn" data-theme="purple" title="Purple">
+            <div style="background:#110e1a;border:2px solid #a855f7;"></div>
+          </button>
+          <button onclick="setTheme('rose')" class="theme-btn" data-theme="rose" title="Rose">
+            <div style="background:#1a0e14;border:2px solid #f43f5e;"></div>
+          </button>
+        </div>
+      </div>
+      <strong>{{ current_month }}</strong>
+      <div>Active month</div>
+      {% if user.is_authenticated %}
+      <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
+        <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">👤 {{ user.username }}</div>
+        <a href="{% url 'logout' %}" style="display:block;padding:6px 10px;background:rgba(248,113,113,0.1);border:1px solid rgba(248,113,113,0.3);border-radius:6px;text-align:center;font-size:11px;color:var(--danger);transition:all .15s;">
+          Logout
+        </a>
+      </div>
+      {% endif %}
+    </div>
+  </aside>
+
+  <main class="main">
+    {% if messages %}
+      {% for msg in messages %}
+        <div class="alert alert-{{ msg.tags }}">✓ {{ msg }}</div>
+      {% endfor %}
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </main>
+</div>
+
+<script>
+// Theme Switcher
+function setTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  localStorage.setItem('homeLedgerTheme', theme);
+  updateActiveThemeBtn(theme);
+}
+
+function updateActiveThemeBtn(theme) {
+  document.querySelectorAll('.theme-btn').forEach(btn => {
+    btn.classList.remove('active');
+    if (btn.getAttribute('data-theme') === theme) {
+      btn.classList.add('active');
+    }
+  });
+}
+
+// Load saved theme on page load
+(function() {
+  const savedTheme = localStorage.getItem('homeLedgerTheme') || 'dark';
+  document.documentElement.setAttribute('data-theme', savedTheme);
+  updateActiveThemeBtn(savedTheme);
+})();
+</script>
+</body>
+</html>

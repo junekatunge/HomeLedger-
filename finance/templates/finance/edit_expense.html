@@ -1,0 +1,41 @@
+{% extends "finance/base.html" %}
+{% block title %}Edit Expense{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h2>Edit Expense</h2>
+  <p>Update expense details</p>
+</div>
+
+<div style="max-width:500px;">
+  <div class="card">
+    <form method="post" action="{% url 'edit_expense' expense.pk %}">
+      {% csrf_token %}
+      <div class="form-group">
+        <label>Category</label>
+        {{ form.category }}
+        {% if form.category.errors %}<p style="color:var(--danger);font-size:12px;margin-top:4px;">{{ form.category.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="form-group">
+        <label>Description</label>
+        {{ form.description }}
+        {% if form.description.errors %}<p style="color:var(--danger);font-size:12px;margin-top:4px;">{{ form.description.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="form-group">
+        <label>Amount (KES)</label>
+        {{ form.amount }}
+        {% if form.amount.errors %}<p style="color:var(--danger);font-size:12px;margin-top:4px;">{{ form.amount.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="form-group">
+        <label>Date</label>
+        {{ form.date }}
+      </div>
+      <div style="display:flex;gap:12px;">
+        <button type="submit" class="btn btn-primary" style="flex:1;">✓ Update Expense</button>
+        <a href="{% url 'expenses' %}" class="btn" style="flex:1;background:var(--surface2);color:var(--text);justify-content:center;">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}

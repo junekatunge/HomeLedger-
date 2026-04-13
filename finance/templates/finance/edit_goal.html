@@ -1,0 +1,42 @@
+{% extends "finance/base.html" %}
+{% block title %}Edit Savings Goal{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h2>Edit Savings Goal</h2>
+  <p>Update your savings goal details</p>
+</div>
+
+<div style="max-width:500px;">
+  <div class="card">
+    <form method="post" action="{% url 'edit_goal' goal.pk %}">
+      {% csrf_token %}
+      <div class="form-group">
+        <label>Goal Name</label>
+        {{ form.name }}
+        {% if form.name.errors %}<p style="color:var(--danger);font-size:12px;margin-top:4px;">{{ form.name.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="form-group">
+        <label>Target Amount (KES)</label>
+        {{ form.target }}
+        {% if form.target.errors %}<p style="color:var(--danger);font-size:12px;margin-top:4px;">{{ form.target.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="form-group">
+        <label>Target Date (optional)</label>
+        {{ form.target_date }}
+        {% if form.target_date.errors %}<p style="color:var(--danger);font-size:12px;margin-top:4px;">{{ form.target_date.errors.0 }}</p>{% endif %}
+      </div>
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:16px;">
+        <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">Current Progress</div>
+        <div style="font-size:15px;font-weight:600;color:var(--success);">KES {{ goal.total_saved|floatformat:2 }}</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:2px;">{{ goal.percentage }}% of target</div>
+      </div>
+      <div style="display:flex;gap:12px;">
+        <button type="submit" class="btn btn-primary" style="flex:1;">✓ Update Goal</button>
+        <a href="{% url 'savings' %}" class="btn" style="flex:1;background:var(--surface2);color:var(--text);justify-content:center;">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
